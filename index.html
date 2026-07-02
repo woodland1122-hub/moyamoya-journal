@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14141f">
+<title>もやもやジャーナル</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, 'Hiragino Sans', 'Helvetica Neue', sans-serif;
+    background: #14141f;
+    color: #e8e8ef;
+    padding: max(16px, env(safe-area-inset-top)) 16px 48px;
+    min-height: 100vh;
+  }
+  h1 { font-size: 20px; font-weight: 700; }
+  .subtitle { font-size: 13px; color: #8e8e9d; margin: 4px 0 20px; }
+  .card {
+    background: #1e1e2d;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 12px; font-weight: 600; color: #8e8e9d;
+    letter-spacing: 1px; margin-bottom: 10px;
+  }
+  /* カテゴリ・もやもや度チップ */
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    padding: 8px 14px; border-radius: 20px; font-size: 14px;
+    background: #2a2a3d; color: #b8b8c8; border: 1px solid transparent;
+    cursor: pointer; user-select: none; -webkit-user-select: none;
+  }
+  .chip.on { background: #3d3d6b; color: #fff; border-color: #6c6cd8; }
+  .level-chips .chip { padding: 8px 12px; }
+  /* マイク */
+  .mic-area { text-align: center; padding: 8px 0 4px; }
+  .mic-btn {
+    width: 92px; height: 92px; border-radius: 50%;
+    border: none; background: #4a4ad0; color: #fff;
+    font-size: 38px; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(74,74,208,.45);
+    transition: background .2s;
+  }
+  .mic-btn.rec {
+    background: #d04a5a;
+    animation: pulse 1.4s infinite;
+    box-shadow: 0 4px 24px rgba(208,74,90,.5);
+  }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.07)} }
+  .mic-label { font-size: 13px; color: #8e8e9d; margin-top: 10px; }
+  .mic-hint { font-size: 12px; color: #6e6e7d; margin-top: 6px; line-height: 1.6; }
+  textarea {
+    width: 100%; min-height: 150px; margin-top: 12px;
+    background: #14141f; color: #e8e8ef;
+    border: 1px solid #33334a; border-radius: 10px;
+    padding: 12px; font-size: 16px; line-height: 1.7;
+    font-family: inherit; resize: vertical; outline: none;
+  }
+  .interim { color: #8a8ad8; font-size: 14px; margin-top: 6px; min-height: 1.4em; }
+  /* ボタン */
+  .btn {
+    display: block; width: 100%; padding: 15px;
+    border: none; border-radius: 12px;
+    font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  .btn-main { background: #4a4ad0; color: #fff; }
+  .btn-main:disabled { background: #2a2a3d; color: #6e6e7d; }
+  .btn-sub {
+    background: transparent; color: #9a9ad8;
+    padding: 10px; font-size: 14px; font-weight: 500;
+  }
+  .copied { background: #2fa06a !important; }
+  /* 履歴 */
+  .h-item { border-bottom: 1px solid #2a2a3d; padding: 12px 0; }
+  .h-item:last-child { border-bottom: none; }
+  .h-meta { font-size: 12px; color: #8e8e9d; margin-bottom: 4px; }
+  .h-text { font-size: 14px; color: #c8c8d5; line-height: 1.6;
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .h-item.open .h-text { display: block; }
+  .h-actions { display: none; gap: 16px; margin-top: 8px; }
+  .h-item.open .h-actions { display: flex; }
+  .h-actions button {
+    background: none; border: none; color: #9a9ad8; font-size: 13px; cursor: pointer;
+  }
+  .h-actions .del { color: #d07a86; }
+  .empty { font-size: 13px; color: #6e6e7d; text-align: center; padding: 8px 0; }
+</style>
+</head>
+<body>
+
+<h1>もやもやジャーナル</h1>
+<p class="subtitle">話すだけ。判断しない隣人があとで論点を整理します</p>
+
+<div class="card">
+  <div class="card-title">カテゴリ</div>
+  <div class="chips" id="cats">
+    <span class="chip on">仕事</span><span class="chip">家族</span><span class="chip">健康</span><span class="chip">その他</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">もやもや度</div>
+  <div class="chips level-chips" id="levels">
+    <span class="chip">1</span><span class="chip">2</span><span class="chip on">3</span><span class="chip">4</span><span class="chip">5</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">今日のもやもや</div>
+  <div class="mic-area">
+    <button class="mic-btn" id="mic">🎙️</button>
+    <div class="mic-label" id="micLabel">タップして話しはじめる</div>
+    <div class="mic-hint" id="micHint"></div>
+  </div>
+  <div class="interim" id="interim"></div>
+  <textarea id="text" placeholder="ここに話した内容が入ります。直接編集もOK。マイクが使えないときは、この欄をタップしてキーボードのマイク（音声入力）でも話せます。"></textarea>
+</div>
+
+<button class="btn btn-main" id="copy" disabled>整理プロンプトをコピー</button>
+<p class="mic-hint" style="text-align:center; margin-top:10px;">
+  コピーしたらCowork（右腕AI）に貼り付けて送信。<br>整理された論点が返り、記録も保存されます。
+</p>
+<button class="btn btn-sub" id="clear">入力をクリア</button>
+
+<div class="card" style="margin-top:20px;">
+  <div class="card-title">これまでの記録（この端末内）</div>
+  <div id="history"><div class="empty">まだ記録がありません</div></div>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var textEl = $('text'), micBtn = $('mic'), micLabel = $('micLabel'),
+      micHint = $('micHint'), interimEl = $('interim'), copyBtn = $('copy');
+
+  /* --- チップ選択 --- */
+  function chipGroup(id){
+    var box = $(id);
+    box.addEventListener('click', function(e){
+      if(!e.target.classList.contains('chip')) return;
+      box.querySelectorAll('.chip').forEach(function(c){ c.classList.remove('on'); });
+      e.target.classList.add('on');
+    });
+    return function(){ return box.querySelector('.chip.on').textContent; };
+  }
+  var getCat = chipGroup('cats'), getLevel = chipGroup('levels');
+
+  /* --- 音声認識 --- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null, recording = false, finalText = '';
+
+  if (SR) {
+    rec = new SR();
+    rec.lang = 'ja-JP';
+    rec.continuous = true;
+    rec.interimResults = true;
+
+    rec.onresult = function(ev){
+      var interim = '';
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        var t = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) { finalText += t; }
+        else { interim += t; }
+      }
+      textEl.value = finalText;
+      interimEl.textContent = interim;
+      update();
+    };
+    rec.onend = function(){
+      if (recording) { try { rec.start(); } catch(e){ stopRec(); } } // 無音で切れたら再開
+    };
+    rec.onerror = function(ev){
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        stopRec();
+        micHint.textContent = 'マイクが使えないため、テキスト欄をタップしてキーボードのマイク（音声入力）を使ってください。';
+      }
+    };
+  } else {
+    micBtn.disabled = true;
+    micBtn.style.opacity = .4;
+    micHint.textContent = 'このブラウザは音声認識に未対応です。テキスト欄をタップしてキーボードのマイク（音声入力）で話してください。';
+  }
+
+  function startRec(){
+    finalText = textEl.value ? textEl.value + ' ' : '';
+    try { rec.start(); } catch(e){ return; }
+    recording = true;
+    micBtn.classList.add('rec');
+    micBtn.textContent = '⏹';
+    micLabel.textContent = '録音中… もう一度タップで停止';
+  }
+  function stopRec(){
+    recording = false;
+    if (rec) { try { rec.stop(); } catch(e){} }
+    micBtn.classList.remove('rec');
+    micBtn.textContent = '🎙️';
+    micLabel.textContent = 'タップして話しはじめる';
+    interimEl.textContent = '';
+  }
+  micBtn.addEventListener('click', function(){ recording ? stopRec() : startRec(); });
+
+  /* --- プロンプト生成 --- */
+  function pad(n){ return (n<10?'0':'')+n; }
+  function nowStr(){
+    var d = new Date(), w = ['日','月','火','水','木','金','土'][d.getDay()];
+    return { disp: d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日('+w+') '+pad(d.getHours())+':'+pad(d.getMinutes()),
+             file: d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),
+             time: pad(d.getHours())+pad(d.getMinutes()) };
+  }
+  function buildPrompt(){
+    var n = nowStr();
+    return '【もやもや壁打ちジャーナル】\n'
+      + '日時: ' + n.disp + '\n'
+      + 'カテゴリ: ' + getCat() + '\n'
+      + 'もやもや度: ' + getLevel() + '/5\n\n'
+      + '--- 話した内容（音声書き起こし） ---\n'
+      + textEl.value.trim() + '\n\n'
+      + '--- 依頼 ---\n'
+      + '判断や評価をせず「客観的な視点をくれる隣人」として、上の内容を次の形で整理して返してください。説教・断定・安易な励ましはなしで。\n'
+      + '1. 起きたこと（事実の整理）\n'
+      + '2. 感じていること（感情の言語化）\n'
+      + '3. 論点（問いの形で2〜3個）\n'
+      + '4. 隣人から見えること（客観的な視点）\n'
+      + '5. 小さな一歩（もしやるなら、の1つだけ）\n\n'
+      + '整理を返したあと、以下も実行してください:\n'
+      + '- この書き起こしと整理結果を Projects/健康スペシャリスト/もやもやジャーナル/' + n.file + '_' + n.time + '.md に保存\n'
+      + '- 同日の日記（Projects/健康スペシャリスト/日記/' + n.file + '.md）が既にあれば、末尾に「## もやもやジャーナル」として今回の記録への参照を1行追記。無ければ何もしない';
+  }
+
+  /* --- コピー --- */
+  function doCopy(str, btn, normal){
+    function done(){ btn.textContent = 'コピーしました ✓'; btn.classList.add('copied');
+      setTimeout(function(){ btn.textContent = normal; btn.classList.remove('copied'); }, 2000); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(str).then(done, function(){ legacy(); });
+    } else { legacy(); }
+    function legacy(){
+      var ta = document.createElement('textarea');
+      ta.value = str; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done();
+    }
+  }
+  copyBtn.addEventListener('click', function(){
+    if (!textEl.value.trim()) return;
+    if (recording) stopRec();
+    doCopy(buildPrompt(), copyBtn, '整理プロンプトをコピー');
+    saveHistory();
+  });
+  $('clear').addEventListener('click', function(){
+    if (recording) stopRec();
+    textEl.value = ''; finalText = ''; interimEl.textContent = ''; update();
+  });
+
+  function update(){ copyBtn.disabled = !textEl.value.trim(); }
+  textEl.addEventListener('input', function(){ finalText = textEl.value; update(); });
+
+  /* --- 履歴（localStorage・ベストエフォート） --- */
+  var KEY = 'moyamoya_journal_v1';
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+  function store(a){ try { localStorage.setItem(KEY, JSON.stringify(a)); } catch(e){} }
+  function saveHistory(){
+    var a = load();
+    a.unshift({ ts: nowStr().disp, cat: getCat(), lv: getLevel(), text: textEl.value.trim() });
+    if (a.length > 50) a = a.slice(0, 50);
+    store(a); render();
+  }
+  function render(){
+    var a = load(), box = $('history');
+    if (!a.length) { box.innerHTML = '<div class="empty">まだ記録がありません</div>'; return; }
+    box.innerHTML = '';
+    a.forEach(function(it, i){
+      var d = document.createElement('div');
+      d.className = 'h-item';
+      d.innerHTML = '<div class="h-meta">' + it.ts + '｜' + it.cat + '｜もやもや度' + it.lv + '</div>'
+        + '<div class="h-text"></div>'
+        + '<div class="h-actions"><button class="recopy">本文をコピー</button><button class="del">削除</button></div>';
+      d.querySelector('.h-text').textContent = it.text;
+      d.addEventListener('click', function(e){
+        if (e.target.tagName === 'BUTTON') return;
+        d.classList.toggle('open');
+      });
+      d.querySelector('.recopy').addEventListener('click', function(){
+        doCopy(it.text, d.querySelector('.recopy'), '本文をコピー');
+      });
+      d.querySelector('.del').addEventListener('click', function(){
+        var b = load(); b.splice(i, 1); store(b); render();
+      });
+      box.appendChild(d);
+    });
+  }
+  render();
+})();
+</script>
+</body>
+</html>
